@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-sheet: #081a2f;
+  --color-panel: #0c2441;
+  --color-line: #24466b;
+  --color-ink: #e4f1ff;
+  --color-dim: #8fadcc;
+  --color-cyan: #4fd8ff;
+  --color-amber: #ffb547;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--color-sheet);
+  background-image:
+    linear-gradient(rgb(79 216 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(79 216 255 / 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: var(--color-ink);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+a:hover {
+  color: var(--color-cyan);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 2px;
+}
+
+/* studio backdrop behind the miniature */
+.studio {
+  background: radial-gradient(ellipse at 50% 35%, #6f93b5 0%, #2f4a66 45%, #0b1c30 100%);
+}
+
+/* full-width escape from the page column */
+.bleed {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+
+body {
+  overflow-x: clip;
+}
+
+.hud {
+  border: 1px solid var(--color-line);
+  background: rgb(8 26 47 / 0.88);
+  padding: 8px 10px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.btn,
+.tag {
+  cursor: pointer;
+  border: 1px solid var(--color-line);
+  background: rgb(8 26 47 / 0.9);
+  padding: 4px 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.btn:hover {
+  border-color: var(--color-cyan);
+}
+
+.btn[aria-pressed='true'] {
+  background: var(--color-amber);
+  border-color: var(--color-amber);
+  color: var(--color-sheet);
+}
+
+.tag {
+  white-space: nowrap;
+  border-color: var(--color-cyan);
+  color: var(--color-cyan);
+  font-size: 11px;
+}
