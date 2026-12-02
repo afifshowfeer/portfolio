@@ -565,6 +565,30 @@ a.sheet-card:hover {
   opacity: 1;
 }
 
+/*
+ * The 80% scale the homepage uses, on wide screens. The 3D scene is held at true scale inside it
+ * (0.8 × 1.25 = 1): three.js sizes its canvas and maps clicks in real screen pixels, and CSS zoom
+ * would throw both off. The scene's overlays are scaled back down to match the page.
+ */
+@media (min-width: 1100px) {
+  .sheets {
+    zoom: 0.8;
+  }
+  .sheets .xp {
+    zoom: 1.25;
+    /* the stage's 1480px cap, at 80% */
+    width: min(100vw - 20px, 1184px);
+    margin-left: calc(50% - min(50vw - 10px, 592px));
+  }
+  .sheets .xp-panel,
+  .sheets .xp-rail,
+  .sheets .xp-hud,
+  .sheets .xp-stage .tag,
+  .sheets .xp-full .tag {
+    zoom: 0.8;
+  }
+}
+
 /* ───────── simulations index ───────── */
 
 .sim-row {
