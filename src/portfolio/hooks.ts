@@ -97,6 +97,16 @@ export function useScrollVars(root: RefObject<HTMLElement | null>) {
   return scrolled
 }
 
+/**
+ * The homepage is drawn at a smaller scale on wide screens (CSS zoom on .pf, see portfolio.css).
+ * Pointer and scroll positions arrive in screen pixels, but pixel values written into the page are
+ * zoomed, so they are divided by this first.
+ */
+export function pageZoom() {
+  const root = document.querySelector('.pf')
+  return root ? parseFloat(getComputedStyle(root).zoom) || 1 : 1
+}
+
 /** Nudges an element toward the pointer while hovered. Mouse only; no-op on touch or reduced motion. */
 export function useMagnetic<T extends HTMLElement>(strength = 0.3) {
   const ref = useRef<T>(null)
@@ -107,8 +117,9 @@ export function useMagnetic<T extends HTMLElement>(strength = 0.3) {
     if (!el || !fine || reduced) return
     const move = (e: PointerEvent) => {
       const r = el.getBoundingClientRect()
-      const x = (e.clientX - (r.left + r.width / 2)) * strength
-      const y = (e.clientY - (r.top + r.height / 2)) * strength
+      const z = pageZoom()
+      const x = ((e.clientX - (r.left + r.width / 2)) * strength) / z
+      const y = ((e.clientY - (r.top + r.height / 2)) * strength) / z
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
     }
     const leave = () => {

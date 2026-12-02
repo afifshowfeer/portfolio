@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { pageZoom } from './hooks'
 
 /**
  * Flying inward through the homepage.
@@ -42,7 +43,9 @@ export function useDepthStage(
     depth.active = true
     depth.count = n
 
-    let vh = window.innerHeight
+    // all distances here are in the page's own (zoomed) CSS pixels; scroll arrives in screen pixels
+    let zoom = pageZoom()
+    let vh = window.innerHeight / zoom
     let flight = vh // scroll distance for one flight between layers
     const heights: number[] = []
     const reads: number[] = [] // scroll distance spent on a layer: reading what overflows the screen, plus its hold
@@ -52,7 +55,8 @@ export function useDepthStage(
     const starts: number[] = [] // scroll position where a layer is reached
 
     const measure = () => {
-      vh = window.innerHeight
+      zoom = pageZoom()
+      vh = window.innerHeight / zoom
       flight = vh * 1.1
       let acc = 0
       layers.forEach((el, i) => {
@@ -122,7 +126,7 @@ export function useDepthStage(
     }
 
     const scrollToLayer = (i: number, behavior: ScrollBehavior) =>
-      window.scrollTo({ top: starts[Math.max(0, Math.min(n - 1, i))], behavior })
+      window.scrollTo({ top: starts[Math.max(0, Math.min(n - 1, i))] * zoom, behavior })
     const layerOf = (el: Element | null) => {
       if (!el) return -1
       const l = (el.closest('[data-layer]') ?? el.querySelector('[data-layer]')) as HTMLElement | null
@@ -146,13 +150,13 @@ export function useDepthStage(
       if (i >= 0 && Math.abs(i - depth.travel) > 0.25) scrollToLayer(i, 'smooth')
     }
 
-    let sm = window.scrollY
+    let sm = window.scrollY / zoom
     let last = performance.now()
     let frame = 0
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
-      const target = window.scrollY
+      const target = window.scrollY / zoom
       sm += (target - sm) * Math.min(1, dt * 7)
       if (Math.abs(target - sm) < 0.25) sm = target
       apply(sm, dt)
@@ -160,14 +164,14 @@ export function useDepthStage(
     }
     const onResize = () => {
       measure()
-      sm = window.scrollY
+      sm = window.scrollY / zoom
     }
 
     measure()
     // deep links such as /#projects
     const hashLayer = window.location.hash ? layerOf(document.getElementById(window.location.hash.slice(1))) : -1
     if (hashLayer > 0) scrollToLayer(hashLayer, 'instant')
-    sm = window.scrollY
+    sm = window.scrollY / zoom
     apply(sm, 0)
     frame = requestAnimationFrame(tick)
 

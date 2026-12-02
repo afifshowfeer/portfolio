@@ -16,6 +16,9 @@ body.pf-body {
 }
 
 .pf {
+  /* the scale the user chose: on wide screens the whole homepage is drawn at 80%.
+     JS reads it back through pageZoom() (hooks.ts) when writing pixel positions. */
+  --zoom: 1;
   /* black theme: --paper is the background, --ink the foreground */
   --paper: #060709;
   --paper-2: #0d0f13;
@@ -101,6 +104,13 @@ body.pf-body {
 
 #main:focus {
   outline: none;
+}
+
+@media (min-width: 1100px) {
+  .pf {
+    --zoom: 0.8;
+    zoom: 0.8;
+  }
 }
 
 /* ───────── glass material ───────── */
@@ -522,7 +532,8 @@ body.pf-body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 100svh;
+  /* a full screen, also when the page is drawn zoomed out (viewport units scale with zoom) */
+  min-height: calc(100svh / var(--zoom));
   padding: 120px 0 100px;
   overflow: clip;
 }

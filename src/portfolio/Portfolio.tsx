@@ -35,6 +35,7 @@ import {
   useFinePointer,
   useInView,
   useMagnetic,
+  pageZoom,
   useReducedMotion,
   useReveal,
   useScrollVars,
@@ -117,8 +118,9 @@ function Cursor() {
     }
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
-      x = e.clientX
-      y = e.clientY
+      const z = pageZoom()
+      x = e.clientX / z
+      y = e.clientY / z
       el.classList.add('is-on')
       const t = (e.target as Element).closest?.('[data-cursor], a, button, summary, input, textarea, select, label')
       let mode = ''
@@ -695,8 +697,9 @@ function Contact() {
   const spot = (e: ReactPointerEvent<HTMLElement>) => {
     if (!fine || reduced) return
     const r = e.currentTarget.getBoundingClientRect()
-    e.currentTarget.style.setProperty('--sx', `${e.clientX - r.left}px`)
-    e.currentTarget.style.setProperty('--sy', `${e.clientY - r.top}px`)
+    const z = pageZoom()
+    e.currentTarget.style.setProperty('--sx', `${(e.clientX - r.left) / z}px`)
+    e.currentTarget.style.setProperty('--sy', `${(e.clientY - r.top) / z}px`)
   }
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
