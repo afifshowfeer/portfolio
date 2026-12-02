@@ -13,6 +13,7 @@ export function useStore(reducedMotion: boolean): Store {
     speed: reducedMotion ? 0 : 1,
     layers: { boxes: true, trails: true, rules: true },
     selection: null,
+    hover: null,
     follow: false,
   }))
   return store

@@ -1,6 +1,8 @@
+import { OrbitControls } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
+import type { OrbitControls as OrbitImpl } from 'three-stdlib'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 export type Vec3 = [number, number, number]
@@ -8,7 +10,16 @@ export type Vec3 = [number, number, number]
 export interface StoryChapter {
   id: string
   title: string
+  /** one or two short sentences, one idea */
   text: string
+  /** label on the step rail */
+  short?: string
+  /** points at something visible in the scene */
+  look?: string
+  /** what the visitor can try at this step */
+  hint?: string
+  /** steps with the same group are shown together on the rail */
+  group?: string
   planned?: boolean
   camera: Vec3
   target: Vec3
@@ -67,16 +78,102 @@ export function Lighting({ extent = 62 }: { extent?: number }) {
   )
 }
 
-/** leave room for the text card: shift the subject right on wide screens, up on narrow ones */
+/** leave room for the explanation panel: right of it on wide screens, above it on narrow ones */
 export function useViewShift(centred: boolean) {
   const { camera, size } = useThree()
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera
     const { width: w, height: h } = size
     if (centred) cam.clearViewOffset()
-    else if (w >= 900) cam.setViewOffset(w, h, -w * 0.15, 0, w, h)
-    else cam.setViewOffset(w, h, 0, h * 0.18, w, h)
+    else if (w >= 900) cam.setViewOffset(w, h, -w * 0.13, 0, w, h)
+    else cam.setViewOffset(w, h, 0, h * 0.16, w, h)
   }, [camera, size, centred])
+}
+
+/** a mouse can drag the scene at any step; on touch screens one finger has to keep scrolling the page */
+const finePointer = () => matchMedia('(hover: hover) and (pointer: fine)').matches
+
+/**
+ * Orbit (drag) and pan (right-drag) around the current checkpoint. While the visitor holds the
+ * view, the story camera waits; once they scroll on, it takes the camera back along its path.
+ * The wheel stays with the page until "Explore freely", which adds zoom.
+ */
+export function useSceneControls() {
+  const controls = useRef<OrbitImpl>(null)
+  /** the story position at which the visitor took the camera, or null */
+  const held = useRef<number | null>(null)
+  return {
+    controls,
+    /** true while the visitor's own view should be kept */
+    holding(progress: number) {
+      if (held.current !== null && Math.abs(progress - held.current) < 0.02 && controls.current) {
+        controls.current.update()
+        return true
+      }
+      held.current = null
+      return false
+    },
+    /** keep the orbit centred on where the story camera looks, so a drag starts from there */
+    follow(look: THREE.Vector3) {
+      controls.current?.target.copy(look)
+    },
+    grab(progress: number) {
+      held.current = progress
+    },
+  }
+}
+
+export function SceneControls({
+  explore,
+  controls,
+  look,
+  onGrab,
+  minDistance,
+  maxDistance,
+  disabled,
+}: {
+  explore: boolean
+  controls: RefObject<OrbitImpl | null>
+  look: THREE.Vector3
+  onGrab: () => void
+  minDistance: number
+  maxDistance: number
+  disabled?: boolean
+}) {
+  const [fine] = useState(finePointer)
+  if (disabled || (!explore && !fine)) return null
+  return (
+    <OrbitControls
+      ref={controls}
+      target={look.toArray()}
+      maxPolarAngle={1.45}
+      minDistance={minDistance}
+      maxDistance={maxDistance}
+      enableDamping
+      enableZoom={explore}
+      onStart={onGrab}
+    />
+  )
+}
+
+/** cursor for things in the scene that can be clicked or dragged; the scene itself shows a grab hand */
+export function setSceneCursor(kind: '' | 'pointer' | 'grab') {
+  if (kind) document.documentElement.style.setProperty('--scene-cursor', kind)
+  else document.documentElement.style.removeProperty('--scene-cursor')
+}
+
+export function cursor(kind: 'pointer' | 'grab', onHover?: (on: boolean) => void) {
+  return {
+    onPointerOver: (e: { stopPropagation: () => void }) => {
+      e.stopPropagation()
+      setSceneCursor(kind)
+      onHover?.(true)
+    },
+    onPointerOut: () => {
+      setSceneCursor('')
+      onHover?.(false)
+    },
+  }
 }
 
 export function shadows(root: THREE.Object3D) {

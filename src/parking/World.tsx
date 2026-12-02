@@ -1,9 +1,8 @@
-import { Html, OrbitControls, useGLTF } from '@react-three/drei'
+import { Html, useGLTF } from '@react-three/drei'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import type { OrbitControls as OrbitImpl } from 'three-stdlib'
-import { Lighting, pose, shadows, useViewShift } from '../story/shared'
+import { cursor, Lighting, pose, SceneControls, setSceneCursor, shadows, useSceneControls, useViewShift } from '../story/shared'
 import { chapters, espParts } from './chapters'
 import { CLEAR, HOPS, IN_X, SENSOR_X, SLOTS, THRESHOLD, WAIT_X, WAIT_Z, carPose, distanceFor } from './sim'
 import type { Store } from './state'
@@ -203,7 +202,7 @@ function Slot({
       <group position={[side * SENSOR_X, 0, z]} rotation-y={side > 0 ? Math.PI : 0}>
         <primitive object={sensor} />
       </group>
-      <group ref={car} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <group ref={car} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} {...cursor('grab')}>
         <primitive object={body} />
       </group>
       {[0, 1, 2].map((k) => (
@@ -417,7 +416,20 @@ function Table({ store, reducedMotion, onSelect, drag }: WorldProps & { drag: (o
 
   return (
     <>
-      <primitive object={fixed} onClick={click} />
+      <primitive
+        object={fixed}
+        onClick={click}
+        onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+          // the ESP32's parts are clickable; leave the cars' grab cursor alone
+          let node: THREE.Object3D | null = e.object
+          while (node && !espParts[node.name]) node = node.parent
+          if (node) setSceneCursor('pointer')
+          else if (document.documentElement.style.getPropertyValue('--scene-cursor') === 'pointer') setSceneCursor('')
+        }}
+        onPointerOut={() => {
+          if (document.documentElement.style.getPropertyValue('--scene-cursor') === 'pointer') setSceneCursor('')
+        }}
+      />
       {SLOTS.map((slot, i) => (
         <Slot key={slot.id} index={i} store={store} reducedMotion={reducedMotion} models={models} onSelect={onSelect} drag={drag} readouts={readouts} />
       ))}
@@ -434,7 +446,8 @@ function Table({ store, reducedMotion, onSelect, drag }: WorldProps & { drag: (o
 }
 
 /** advances the simulation, drives the camera and owns the orbit controls */
-function Director({ store, reducedMotion, controls, explore }: WorldProps & { controls: React.RefObject<OrbitImpl | null>; explore: boolean }) {
+function Director({ store, reducedMotion, view, explore }: WorldProps & { view: ReturnType<typeof useSceneControls>; explore: boolean }) {
+  const { controls } = view
   const { camera, size } = useThree()
   const look = useRef(new THREE.Vector3())
   const goal = useRef(new THREE.Vector3())
@@ -452,6 +465,11 @@ function Director({ store, reducedMotion, controls, explore }: WorldProps & { co
       if (controls.current) look.current.copy(controls.current.target)
       return
     }
+    // the visitor is holding their own view of this checkpoint
+    if (view.holding(store.progress)) {
+      look.current.copy(controls.current!.target)
+      return
+    }
     const p = pose(chapters, store.progress)
     const fit = Math.max(1, 1.45 / (size.width / size.height))
     aim.current.set(...p.target)
@@ -460,15 +478,24 @@ function Director({ store, reducedMotion, controls, explore }: WorldProps & { co
     camera.position.lerp(goal.current, k)
     look.current.lerp(aim.current, k)
     camera.lookAt(look.current)
+    view.follow(look.current)
   })
 
-  return explore ? (
-    <OrbitControls ref={controls} target={look.current.toArray()} maxPolarAngle={1.45} minDistance={20} maxDistance={220} enableDamping />
-  ) : null
+  return (
+    <SceneControls
+      explore={explore}
+      controls={controls}
+      look={look.current}
+      onGrab={() => view.grab(store.progress)}
+      minDistance={20}
+      maxDistance={220}
+    />
+  )
 }
 
 function Scene(props: WorldProps) {
-  const controls = useRef<OrbitImpl>(null)
+  const view = useSceneControls()
+  const controls = view.controls
   const [explore, setExplore] = useState(false)
   useFrame(() => {
     if (props.store.explore !== explore) setExplore(props.store.explore)
@@ -479,7 +506,7 @@ function Scene(props: WorldProps) {
   }
   return (
     <>
-      <Director {...props} controls={controls} explore={explore} />
+      <Director {...props} view={view} explore={explore} />
       <Lighting extent={55} />
       <Suspense fallback={null}>
         <Table {...props} drag={drag} />

@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { AXLES } from '../rumble/truck'
-import { Lighting, pose, shadows, useViewShift } from '../story/shared'
+import { Lighting, pose, SceneControls, shadows, useSceneControls, useViewShift } from '../story/shared'
 import { chapters } from './chapters'
 import { advance, type Store } from './state'
 
@@ -353,11 +353,17 @@ function Director({ store, reducedMotion }: WorldProps) {
   const look = useRef(new THREE.Vector3())
   const goal = useRef(new THREE.Vector3())
   const aim = useRef(new THREE.Vector3())
+  const view = useSceneControls()
   useViewShift(false)
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
     advance(store, dt)
+    // the visitor is holding their own view of this checkpoint
+    if (view.holding(store.progress)) {
+      look.current.copy(view.controls.current!.target)
+      return
+    }
     const p = pose(chapters, store.progress)
     const fit = Math.max(1, 1.45 / (size.width / size.height))
     aim.current.set(...p.target)
@@ -366,15 +372,25 @@ function Director({ store, reducedMotion }: WorldProps) {
     camera.position.lerp(goal.current, k)
     look.current.lerp(aim.current, k)
     camera.lookAt(look.current)
+    view.follow(look.current)
   })
-  return null
+  return (
+    <SceneControls
+      explore={false}
+      controls={view.controls}
+      look={look.current}
+      onGrab={() => view.grab(store.progress)}
+      minDistance={6}
+      maxDistance={120}
+    />
+  )
 }
 
 function Scene(props: WorldProps) {
   const { scene } = useGLTF('/models/truck.glb', false, false)
   const three = useThree()
   useEffect(() => {
-    three.scene.fog = new THREE.Fog('#3a5876', 80, 200)
+    three.scene.fog = new THREE.Fog('#3a3e46', 80, 200)
     return () => void (three.scene.fog = null)
   }, [three.scene])
 

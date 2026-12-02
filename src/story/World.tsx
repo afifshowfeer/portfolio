@@ -1,11 +1,10 @@
-import { Html, OrbitControls, useGLTF } from '@react-three/drei'
+import { Html, useGLTF } from '@react-three/drei'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import type { OrbitControls as OrbitImpl } from 'three-stdlib'
 import { footprint, LANES, PARK_FOR, SIZE, type Vehicle } from '../sim/traffic'
 import { chapters, droneParts } from './chapters'
-import { Lighting, pose, shadows, useViewShift } from './shared'
+import { cursor, Lighting, pose, SceneControls, setSceneCursor, shadows, useSceneControls, useViewShift } from './shared'
 import type { Store } from './state'
 
 const CYAN = '#38d6ff'
@@ -150,6 +149,15 @@ function VehicleView({ vehicle, model, store, hero, onSelect }: VehicleProps) {
     },
     [box, trail, label],
   )
+  // a vehicle that drives off under the pointer leaves no stale hover behind
+  useEffect(
+    () => () => {
+      if (store.hover !== vehicle.id) return
+      store.hover = null
+      setSceneCursor('')
+    },
+    [store, vehicle],
+  )
 
   useFrame(({ size: view }) => {
     const g = group.current
@@ -163,9 +171,10 @@ function VehicleView({ vehicle, model, store, hero, onSelect }: VehicleProps) {
 
     const layers = layersFor(store, hero)
     const selected = store.selection?.type === 'vehicle' && store.selection.id === vehicle.id
+    const hovered = !hero && store.hover === vehicle.id
     const flagged = layers.rules && vehicle.violation
-    const colour = selected ? '#ffffff' : flagged ? RED : CYAN
-    box.visible = selected || (layers.boxes && vehicle.seen)
+    const colour = selected || hovered ? '#ffffff' : flagged ? RED : CYAN
+    box.visible = selected || hovered || (layers.boxes && vehicle.seen)
     boxMaterial.color.set(colour)
     label.sprite.visible = !hero && box.visible
     if (label.sprite.visible) {
@@ -195,7 +204,11 @@ function VehicleView({ vehicle, model, store, hero, onSelect }: VehicleProps) {
 
   return (
     <>
-      <group ref={group} onClick={click}>
+      <group
+        ref={group}
+        onClick={click}
+        {...(hero ? {} : cursor('pointer', (on) => (store.hover = on ? vehicle.id : store.hover === vehicle.id ? null : store.hover)))}
+      >
         <primitive object={body} rotation-y={heading} />
         <group rotation-y={heading}>
           <primitive object={box} />
@@ -322,7 +335,7 @@ function DroneRig({ store, reducedMotion, hero, onSelect }: WorldProps) {
 
   return (
     <>
-      <group ref={group} scale={DRONE_SCALE} onClick={click}>
+      <group ref={group} scale={DRONE_SCALE} onClick={click} {...(hero ? {} : cursor('pointer'))}>
         <primitive object={model} />
         {callouts &&
           !hero &&
@@ -341,7 +354,8 @@ function DroneRig({ store, reducedMotion, hero, onSelect }: WorldProps) {
 
 /** advances the simulation and drives the camera */
 function Director({ store, reducedMotion, hero }: WorldProps) {
-  const controls = useRef<OrbitImpl>(null)
+  const view = useSceneControls()
+  const { controls } = view
   const { camera, size } = useThree()
   const look = useRef(new THREE.Vector3())
   const goal = useRef(new THREE.Vector3())
@@ -384,6 +398,11 @@ function Director({ store, reducedMotion, hero }: WorldProps) {
       goal.current.set(Math.sin(angle.current) * 80, 54, Math.cos(angle.current) * 80)
       aim.current.set(0, 4, 0)
     } else {
+      // the visitor is holding their own view of this checkpoint
+      if (view.holding(store.progress)) {
+        look.current.copy(controls.current!.target)
+        return
+      }
       const p = pose(chapters, store.progress)
       const fit = Math.max(1, 1.45 / (size.width / size.height))
       aim.current.set(p.target[0], p.target[1], p.target[2])
@@ -393,20 +412,22 @@ function Director({ store, reducedMotion, hero }: WorldProps) {
     camera.position.lerp(goal.current, k)
     look.current.lerp(aim.current, k)
     camera.lookAt(look.current)
+    view.follow(look.current)
   })
 
   useViewShift(!!hero || explore)
 
-  return explore ? (
-    <OrbitControls
-      ref={controls}
-      target={look.current.toArray()}
-      maxPolarAngle={1.45}
+  return (
+    <SceneControls
+      disabled={hero}
+      explore={explore}
+      controls={controls}
+      look={look.current}
+      onGrab={() => view.grab(store.progress)}
       minDistance={12}
       maxDistance={190}
-      enableDamping
     />
-  ) : null
+  )
 }
 
 export default function World(props: WorldProps) {

@@ -12,5 +12,7 @@ export interface Store {
   speed: number
   layers: { boxes: boolean; trails: boolean; rules: boolean }
   selection: Selection
+  /** vehicle under the pointer */
+  hover: number | null
   follow: boolean
 }

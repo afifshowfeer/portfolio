@@ -1,7 +1,7 @@
-import { lazy, useCallback, useEffect, useState } from 'react'
+import { lazy, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { FLAG_AFTER, LANES } from '../sim/traffic'
 import { chapters, droneParts } from './chapters'
-import Scroller from './Scroller'
+import Explorer from './Explorer'
 import Stage from './Stage'
 import type { Store } from './state'
 import { useReducedMotion, useStore } from './useStore'
@@ -182,25 +182,45 @@ function Controls({ store, onChange, onExit }: { store: Store; onChange: () => v
         </div>
       </div>
       <button type="button" className="btn text-amber" onClick={onExit}>
-        Back to story
+        Back to steps
       </button>
     </div>
   )
 }
 
-export default function UavStory() {
+const TRY = [
+  'Scroll through the pipeline, or play the tour',
+  'Click any vehicle to see what the system knows about it',
+  'Explore freely: fly the drone, change speed and layers',
+]
+
+/** a live line under the explanation, tied to what the current step shows */
+function Live({ store, id }: { store: Store; id: string }) {
+  const seen = store.traffic.vehicles.filter((v) => v.seen)
+  if (id === 'detection' || id === 'tracking') {
+    return <p>In the drone's view now: {seen.length} vehicles</p>
+  }
+  if (id === 'violation' || id === 'dashboard') {
+    const e = store.traffic.events[0]
+    return <p>{e ? <>Last flag: ID {e.id} ({e.kind}), <span className="text-amber">{e.type}</span></> : 'No flags yet. Give it a few seconds.'}</p>
+  }
+  return null
+}
+
+export default function UavStory({ aside }: { aside?: ReactNode }) {
   const reducedMotion = useReducedMotion()
   const store = useStore(reducedMotion)
   const [, setTick] = useState(0)
   const refresh = useCallback(() => setTick((n) => n + 1), [])
 
   return (
-    <Scroller
+    <Explorer
       chapters={chapters}
-      onProgress={(progress) => {
-        store.progress = progress
-        const next = chapters[Math.round(progress)].id
-        if (store.selection?.type === 'part' && next !== 'drone') store.selection = null
+      tryList={TRY}
+      aside={aside}
+      onProgress={(progress) => void (store.progress = progress)}
+      onStep={(index) => {
+        if (store.selection?.type === 'part' && chapters[index].id !== 'drone') store.selection = null
       }}
       onExplore={(on) => {
         store.explore = on
@@ -219,11 +239,12 @@ export default function UavStory() {
           {(active) => <World store={store} reducedMotion={reducedMotion} active={active} onSelect={refresh} />}
         </Stage>
       }
-      hud={({ chapter, explore }) => (
+      live={({ step, explore }) => !explore && <Live store={store} id={chapters[step].id} />}
+      hud={({ step, explore }) => (
         <>
           <Inspector store={store} onChange={refresh} />
-          {!explore && !store.selection && chapters[chapter].planned && (
-            <div className="hidden sm:block">
+          {!explore && !store.selection && chapters[step].planned && (
+            <div>
               <Dashboard store={store} />
             </div>
           )}

@@ -1,6 +1,6 @@
-import { lazy, useCallback, useRef, useState } from 'react'
+import { lazy, useCallback, useState, type ReactNode } from 'react'
 import { RPM_LIMIT } from '../rumble/truck'
-import Scroller from '../story/Scroller'
+import Explorer from '../story/Explorer'
 import Stage from '../story/Stage'
 import { useReducedMotion } from '../story/useStore'
 import { chapters } from './chapters'
@@ -52,25 +52,30 @@ function Shift({ store }: { store: Store }) {
   )
 }
 
-export default function TruckStory() {
+const TRY = [
+  'Scroll through the moments: idle, driving, engine start and gear change',
+  'Compare the two sides: big waves on the left, small on the right',
+  'Or play the tour and watch each one in turn',
+]
+
+export default function TruckStory({ aside }: { aside?: ReactNode }) {
   const reducedMotion = useReducedMotion()
   const [store] = useState(() => createStore(reducedMotion))
   const [, setTick] = useState(0)
   const redraw = useCallback(() => setTick((n) => n + 1), [])
-  const current = useRef('truck')
 
   return (
-    <Scroller
+    <Explorer
       chapters={chapters}
-      onProgress={(progress) => {
-        store.progress = progress
-        const chapter = chapters[Math.round(progress)]
-        if (chapter.id === current.current) return
-        current.current = chapter.id
+      tryList={TRY}
+      aside={aside}
+      onProgress={(progress) => void (store.progress = progress)}
+      onStep={(index) => {
+        const chapter = chapters[index]
+        if (chapter.id === store.script) return
         store.factor = chapter.speed
         startScript(store, chapter.id)
       }}
-      onExplore={() => undefined}
       actions={
         reducedMotion && (
           <button type="button" className="btn" onClick={() => { store.speed = store.speed ? 0 : 1; redraw() }}>
@@ -83,22 +88,27 @@ export default function TruckStory() {
           {(active) => <World store={store} reducedMotion={reducedMotion} active={active} />}
         </Stage>
       }
-      hud={({ chapter }) => {
-        const id = chapters[chapter].id
-        const slow = chapters[chapter].speed
+      live={({ step }) => {
+        const chapter = chapters[step]
+        if (!chapter.pad) return null
+        const { truck } = store
         return (
           <>
-            {slow < 1 && <p className="hud text-dim">Slowed {Math.round(1 / slow * 10) / 10}×</p>}
-            {store.caption && (
-              <p className="hud max-w-72 text-amber" aria-live="polite">
-                {store.caption}
-              </p>
-            )}
-            <div className="hidden flex-col items-end gap-2 sm:flex">
-              {(id === 'travel' || id === 'start' || id === 'gear') && <Gauge store={store} />}
-              {id === 'gear' && <Shift store={store} />}
-            </div>
+            <p>
+              {truck.engineOn ? `${Math.round(truck.rpm)} rpm` : 'engine off'} · gear {truck.gear === 0 ? 'N' : truck.gear} · {Math.round(truck.speed * 3.6)} km/h
+              {chapter.speed < 1 && <span className="text-cyan"> · slow motion {chapter.speed}×</span>}
+            </p>
+            {store.caption && <p className="text-amber" aria-live="polite">● {store.caption}</p>}
           </>
+        )
+      }}
+      hud={({ step }) => {
+        const id = chapters[step].id
+        return (
+          <div className="hidden flex-col items-end gap-2 sm:flex">
+            {(id === 'travel' || id === 'start' || id === 'gear') && <Gauge store={store} />}
+            {id === 'gear' && <Shift store={store} />}
+          </div>
         )
       }}
     />

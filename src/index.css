@@ -1,42 +1,36 @@
 @import 'tailwindcss';
 
+/*
+ * Theme for the illustrative-simulation pages, matched to the black portfolio homepage:
+ * near-black background, warm off-white ink, slate (was cyan) and terracotta (was amber) accents,
+ * Inter / IBM Plex Mono / Space Grotesk, and dark frosted glass for every panel.
+ * The token names are kept so the simulation components did not need to change.
+ */
 @theme {
-  --color-sheet: #081a2f;
-  --color-panel: #0c2441;
-  --color-line: #24466b;
-  --color-ink: #e4f1ff;
-  --color-dim: #8fadcc;
-  --color-cyan: #4fd8ff;
-  --color-amber: #ffb547;
+  --color-sheet: #060709;
+  --color-panel: #0d0f13;
+  --color-line: rgb(237 236 230 / 0.12);
+  --color-ink: #edece6;
+  --color-dim: #979ca5;
+  --color-cyan: #8fa6c8;
+  --color-amber: #e0825b;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
   color-scheme: dark;
+  background: #060709;
 }
 
 body {
   min-height: 100vh;
-  background-color: var(--color-sheet);
-  background-image:
-    linear-gradient(rgb(79 216 255 / 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(79 216 255 / 0.06) 1px, transparent 1px);
-  background-size: 32px 32px;
+  overflow-x: clip;
+  background: #060709;
   color: var(--color-ink);
-  font-family: ui-sans-serif, system-ui, sans-serif;
-}
-
-a:hover {
-  color: var(--color-cyan);
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-amber);
-  outline-offset: 2px;
-}
-
-/* studio backdrop behind the miniature */
-.studio {
-  background: radial-gradient(ellipse at 50% 35%, #6f93b5 0%, #2f4a66 45%, #0b1c30 100%);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 /* full-width escape from the page column */
@@ -45,41 +39,586 @@ a:hover {
   margin-left: calc(50% - 50vw);
 }
 
-body {
-  overflow-x: clip;
+/* ───────── simulation pages (scoped so the homepage keeps its own rules) ───────── */
+
+.sheets a:hover {
+  color: var(--color-ink);
 }
 
-.hud {
-  border: 1px solid var(--color-line);
-  background: rgb(8 26 47 / 0.88);
-  padding: 8px 10px;
-  font-family: ui-monospace, monospace;
+.sheets :focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* faint glow at the top of the page, like the homepage hero */
+.sheets::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 70vh;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 60% at 80% 0%, rgb(143 166 200 / 0.12), transparent 70%),
+    radial-gradient(40% 50% at 10% 10%, rgb(224 130 91 / 0.07), transparent 70%);
+}
+
+/* studio backdrop behind the miniature: graphite instead of blueprint blue */
+.studio {
+  background: radial-gradient(ellipse at 50% 35%, #4b515c 0%, #22262d 45%, #08090b 100%);
+}
+
+/* dark glass shared by panels, buttons and labels */
+.glass-panel,
+.sheets .hud,
+.sheets .btn,
+.sheets .tag {
+  background: linear-gradient(180deg, rgb(28 31 37 / 0.82), rgb(12 14 17 / 0.82));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 14px 34px -14px rgb(0 0 0 / 0.7);
+}
+
+.sheets .hud {
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
   font-size: 12px;
 }
 
-.btn,
-.tag {
+.sheets .btn,
+.sheets .tag {
   cursor: pointer;
-  border: 1px solid var(--color-line);
-  background: rgb(8 26 47 / 0.9);
-  padding: 4px 8px;
-  font-family: ui-monospace, monospace;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: var(--font-mono);
   font-size: 12px;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
 }
 
-.btn:hover {
-  border-color: var(--color-cyan);
+.sheets .btn:hover {
+  border-color: rgb(255 255 255 / 0.35);
 }
 
-.btn[aria-pressed='true'] {
-  background: var(--color-amber);
-  border-color: var(--color-amber);
+.sheets .btn[aria-pressed='true'] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
   color: var(--color-sheet);
 }
 
-.tag {
+.sheets .tag {
   white-space: nowrap;
-  border-color: var(--color-cyan);
-  color: var(--color-cyan);
+  padding: 3px 10px;
+  border-color: rgb(143 166 200 / 0.55);
+  color: var(--color-ink);
   font-size: 11px;
+}
+
+/* ───────── shell ───────── */
+
+/* not sticky: it would cover the simulation HUD while a story is pinned to the viewport */
+.sheets-nav {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 999px;
+}
+
+.sheets-nav__brand {
+  font: 700 16px/1 var(--font-display);
+  letter-spacing: 0.08em;
+  margin-right: auto;
+}
+.sheets-nav__brand span {
+  color: var(--color-amber);
+}
+
+.sheets-nav__link {
+  padding: 9px 14px;
+  border-radius: 999px;
+  font: 500 14px/1 var(--font-sans);
+  color: var(--color-dim);
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.sheets-nav__link:hover,
+.sheets-nav__link[aria-current='page'] {
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.pill-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-sheet) !important;
+  font: 500 14px/1 var(--font-sans);
+  transition: background-color 0.2s;
+}
+.pill-primary:hover {
+  background: #fff;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 12px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+/* the dot belongs to the simulation pages; the homepage eyebrow has none */
+.sheets .eyebrow::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-amber);
+  box-shadow: 0 0 12px var(--color-amber);
+}
+
+.sheet-card {
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.035);
+  transition:
+    border-color 0.25s,
+    background-color 0.25s,
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+a.sheet-card:hover {
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.06);
+  transform: translateY(-3px);
+}
+
+.sheets .btn--accent {
+  color: var(--color-amber);
+  border-color: rgb(224 130 91 / 0.5);
+}
+.sheets .btn--next {
+  margin-left: auto;
+  color: var(--color-ink);
+}
+
+/* ───────── simulation explorer ───────── */
+
+/* a tall track; the scene inside it is pinned while the page scrolls past */
+.xp {
+  position: relative;
+  width: min(100vw - 20px, 1480px);
+  /* centred with margins, not a transform, so "Explore freely" can still go full screen */
+  margin-left: calc(50% - min(50vw - 10px, 740px));
+}
+.xp-stage {
+  position: sticky;
+  top: 10px;
+  height: calc(100svh - 20px);
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.9);
+}
+
+/* the scene can be dragged with a mouse */
+.xp-stage canvas,
+.xp-full canvas {
+  cursor: var(--scene-cursor, auto);
+}
+@media (hover: hover) and (pointer: fine) {
+  .xp-stage canvas,
+  .xp-full canvas {
+    cursor: var(--scene-cursor, grab);
+  }
+  .xp-stage canvas:active,
+  .xp-full canvas:active {
+    cursor: var(--scene-cursor, grabbing);
+  }
+}
+
+/* on narrow screens: rail along the top, explanation along the bottom */
+.xp-hud {
+  padding-top: 64px;
+}
+.xp-rail {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  border-radius: 999px;
+  padding: 5px;
+}
+.xp-rail ol {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.xp-rail ol::-webkit-scrollbar {
+  display: none;
+}
+.xp-rail__group {
+  flex: none;
+  padding: 0 8px 0 12px;
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+.xp-rail__group:not(:first-child) {
+  margin-left: 6px;
+  border-left: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.xp-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 7px 12px 7px 7px;
+  font: 500 13px/1 var(--font-sans);
+  color: var(--color-dim);
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.xp-chip:hover {
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 0.07);
+}
+.xp-chip[aria-current='step'] {
+  color: var(--color-sheet);
+  background: var(--color-ink);
+}
+.xp-chip__n {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  font: 500 11px/1 var(--font-mono);
+  border: 1px solid currentColor;
+  opacity: 0.8;
+}
+.xp-chip--planned .xp-chip__n {
+  border-style: dashed;
+}
+
+.xp-panel {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  max-height: 46%;
+  overflow-y: auto;
+  border-radius: 20px;
+  padding: 16px 18px 14px;
+}
+.xp-timer {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: rgb(255 255 255 / 0.06);
+}
+.xp-timer span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  background: var(--color-amber);
+  animation-name: xp-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes xp-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.xp-fade {
+  animation: xp-in 0.45s ease-out both;
+}
+@keyframes xp-in {
+  from {
+    opacity: 0;
+  }
+}
+.xp-eyebrow {
+  font: 500 11px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+.xp-title {
+  margin-top: 6px;
+  font: 600 22px/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+}
+.xp-text {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgb(237 236 230 / 0.82);
+}
+.xp-look {
+  margin-top: 12px;
+  border-left: 2px solid var(--color-cyan);
+  padding-left: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+.xp-look__label {
+  display: block;
+  font: 500 10px/1.6 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-cyan);
+}
+.xp-hint {
+  position: relative;
+  margin-top: 12px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-amber);
+}
+.xp-hint::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.5em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-amber);
+  animation: xp-pulse 2s ease-out infinite;
+}
+@keyframes xp-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(224 130 91 / 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 9px rgb(224 130 91 / 0);
+  }
+}
+.xp-try {
+  margin-top: 14px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.xp-try li {
+  position: relative;
+  padding-left: 18px;
+}
+.xp-try li::before {
+  content: '→';
+  position: absolute;
+  left: 0;
+  color: var(--color-amber);
+}
+.xp-live {
+  margin-top: 12px;
+  font: 400 12px/1.5 var(--font-mono);
+  color: var(--color-dim);
+}
+.xp-live:empty {
+  display: none;
+}
+.xp-actions {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (min-width: 900px) {
+  .xp-stage {
+    top: 12px;
+    height: calc(100svh - 24px);
+    border-radius: 28px;
+  }
+  .xp-hud {
+    padding-top: 12px;
+  }
+  /* the panel floats over the left of the scene, anchored at the top so text never jumps */
+  .xp-panel {
+    top: 16px;
+    left: 16px;
+    right: auto;
+    bottom: auto;
+    width: 22.5rem;
+    max-height: calc(100% - 96px);
+    padding: 20px 22px 18px;
+  }
+  /* centred with auto margins: a translate would cap its width at half the scene */
+  .xp-rail {
+    top: auto;
+    bottom: 16px;
+    left: 16px;
+    right: 16px;
+    width: fit-content;
+    margin: 0 auto;
+  }
+}
+
+.xp-scroll-cue {
+  margin-left: 6px;
+  font: 500 12px/1 var(--font-mono);
+  color: var(--color-dim);
+}
+.xp-drag {
+  display: none;
+  margin-top: 12px;
+  font: 400 11px/1.4 var(--font-mono);
+  color: var(--color-dim);
+}
+@media (hover: hover) and (pointer: fine) {
+  .xp-drag {
+    display: block;
+  }
+}
+
+.xp-overview {
+  display: grid;
+  gap: 2px;
+}
+.xp-overview button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 28px 1fr auto;
+  gap: 12px;
+  cursor: pointer;
+  border-radius: 16px;
+  padding: 12px 14px 12px 10px;
+  text-align: left;
+  transition: background-color 0.2s;
+}
+.xp-overview button:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+.xp-overview__n {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  font: 500 12px/1 var(--font-mono);
+  color: var(--color-dim);
+}
+.xp-overview__title {
+  display: block;
+  font: 600 16px/1.4 var(--font-display);
+}
+.xp-overview__text {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-dim);
+}
+.xp-overview__go {
+  align-self: center;
+  font: 500 11px/1 var(--font-mono);
+  color: var(--color-dim);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+@media (hover: none) {
+  .xp-overview button {
+    grid-template-columns: 28px 1fr;
+  }
+  .xp-overview__go {
+    display: none;
+  }
+}
+.xp-overview button:hover .xp-overview__go,
+.xp-overview button:focus-visible .xp-overview__go {
+  opacity: 1;
+}
+
+/* ───────── simulations index ───────── */
+
+.sim-row {
+  display: grid;
+  gap: 28px;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .sim-row {
+    grid-template-columns: 1.25fr 1fr;
+    gap: 48px;
+  }
+  .sim-row:nth-child(even) .sim-row__media {
+    order: 2;
+  }
+}
+.sim-row__media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: #15181d;
+  box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.9);
+}
+.sim-row__media video,
+.sim-row__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sim-row__media:hover video {
+  transform: scale(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-fade,
+  .xp-hint::before {
+    animation: none;
+  }
+  .sim-row__media:hover video {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .sheets-nav__link--wide {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.sheet-card:hover {
+    transform: none;
+  }
 }

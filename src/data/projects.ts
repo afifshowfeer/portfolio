@@ -6,6 +6,10 @@ export interface Project {
   dates: string
   stack: string[]
   summary: string
+  /** what the simulation shows, in one sentence, for the simulations index */
+  shows: string
+  /** what a visitor can do in it */
+  actions: string[]
   contribution: string[]
   /** extra line under "My part" */
   note?: string
@@ -20,6 +24,8 @@ export const projects: Project[] = [
     role: 'Detection and tracking',
     dates: 'Dec 2025 – present',
     stack: ['YOLO26l', 'BoT-SORT', 'TrackTrack', 'CARLA', 'Python'],
+    shows: 'Follow drone footage through a computer-vision pipeline, from a camera over a junction to vehicles that are detected, tracked and flagged for breaking a rule.',
+    actions: ['Step through the pipeline', 'Inspect any vehicle', 'Fly the drone'],
     summary:
       'A team project that uses computer vision on drone footage to detect and track vehicles in real time and flag violations such as wrong-way driving and illegal parking.',
     contribution: [
@@ -45,6 +51,8 @@ export const projects: Project[] = [
     role: 'Firmware and cloud pipeline',
     dates: 'Completed Nov 2025',
     stack: ['ESP32', 'MQTT / TLS', 'AWS IoT Core', 'Lambda', 'Web dashboard'],
+    shows: 'Watch a toy car parking on a paper lot turn into a red slot on a web dashboard, via a sensor, a microcontroller and the cloud.',
+    actions: ['Follow one message', 'Park the cars yourself', 'Inspect the ESP32'],
     summary:
       'A real-time parking monitor: ultrasonic sensors detect whether each slot is occupied, an ESP32 reports changes to AWS, and a web dashboard shows live availability.',
     contribution: [
@@ -73,6 +81,8 @@ export const projects: Project[] = [
     role: 'Solo project',
     dates: 'Version 3.0',
     stack: ['C++17', 'SCS Telemetry SDK', 'XInput', 'INI settings'],
+    shows: "See how a game plugin makes a controller rumble like a diesel truck: the two motors' waves as the truck idles, drives, starts and changes gear.",
+    actions: ['Pick a moment', 'Compare left and right motors'],
     summary:
       'A native plugin for Euro Truck Simulator 2 and American Truck Simulator that makes a gamepad vibrate like a real diesel truck: idling, pulling uphill, lugging, coasting, engine braking, and bouncing off the rev limiter.',
     contribution: [

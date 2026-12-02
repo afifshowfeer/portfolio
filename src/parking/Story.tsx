@@ -1,5 +1,5 @@
-import { lazy, useEffect, useRef, useState } from 'react'
-import Scroller, { type ScrollerApi } from '../story/Scroller'
+import { lazy, useEffect, useState, type ReactNode } from 'react'
+import Explorer, { type ExplorerApi } from '../story/Explorer'
 import Stage from '../story/Stage'
 import { useReducedMotion } from '../story/useStore'
 import { chapters, espParts } from './chapters'
@@ -29,7 +29,7 @@ function Serial({ store }: { store: Store }) {
   )
 }
 
-function Controls({ store, api }: { store: Store; api: ScrollerApi }) {
+function Controls({ store, api }: { store: Store; api: ExplorerApi }) {
   const [, setTick] = useState(0)
   const set = (change: () => void) => () => {
     change()
@@ -59,13 +59,19 @@ function Controls({ store, api }: { store: Store; api: ScrollerApi }) {
         </div>
       </div>
       <button type="button" className="btn text-amber" onClick={api.exit}>
-        Back to story
+        Back to steps
       </button>
     </div>
   )
 }
 
-export default function ParkingStory() {
+const TRY = [
+  'Scroll to follow one message from sensor to screen',
+  'Drag a car into a slot, or click it, at any step',
+  'Explore freely: park cars and slow down time',
+]
+
+export default function ParkingStory({ aside }: { aside?: ReactNode }) {
   const reducedMotion = useReducedMotion()
   const [store] = useState<Store>(() => ({
     parking: createParking(),
@@ -74,7 +80,6 @@ export default function ParkingStory() {
     speed: 1,
     part: null,
   }))
-  const chapterId = useRef('overview')
   const [id, setId] = useState('overview')
   const [demo, setDemo] = useState('')
   const [, setTick] = useState(0)
@@ -115,13 +120,13 @@ export default function ParkingStory() {
   }, [id, store])
 
   return (
-    <Scroller
+    <Explorer
       chapters={chapters}
-      onProgress={(progress) => {
-        store.progress = progress
-        const next = chapters[Math.round(progress)].id
-        if (next === chapterId.current) return
-        chapterId.current = next
+      tryList={TRY}
+      aside={aside}
+      onProgress={(progress) => void (store.progress = progress)}
+      onStep={(index) => {
+        const next = chapters[index].id
         if (next !== 'esp32') store.part = null
         setId(next)
       }}
@@ -134,8 +139,9 @@ export default function ParkingStory() {
           {(active) => <World store={store} reducedMotion={reducedMotion} active={active} onSelect={() => setTick((n) => n + 1)} />}
         </Stage>
       }
-      hud={({ chapter, explore }) => {
-        const current = chapters[chapter].id
+      live={({ explore }) => !explore && demo && <p className="text-amber">● {demo}</p>}
+      hud={({ step, explore }) => {
+        const current = chapters[step].id
         const part = store.part ? espParts[store.part] : null
         return (
           <>
@@ -144,11 +150,6 @@ export default function ParkingStory() {
                 <h3 className="text-amber">{part.label}</h3>
                 <p className="mt-1 text-dim">{part.detail}</p>
               </aside>
-            )}
-            {!explore && demo && (
-              <p className="hud max-w-64 text-amber" aria-live="polite">
-                {demo}
-              </p>
             )}
             <div className="hidden flex-col items-end gap-2 min-[1100px]:flex">
               {(explore || current === 'change' || current === 'cloud') && <Serial store={store} />}
